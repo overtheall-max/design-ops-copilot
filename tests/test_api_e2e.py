@@ -35,6 +35,7 @@ def test_full_api_sample_flow_and_dry_run_sync(tmp_path: Path) -> None:
     h = client.get("/api/health")
     assert h.status_code == 200
     assert h.json()["status"] == "ok"
+    assert h.json()["version"] == "2.0.0"
     assert h.json()["llm_configured"] is False
 
     # Explicit live request must fail cleanly when unconfigured
@@ -66,8 +67,74 @@ def test_full_api_sample_flow_and_dry_run_sync(tmp_path: Path) -> None:
     assert sync_data["created_count"] == 48
     assert len(sync_data["sample_payload"]) == 5
 
+    # Feishu interactive card preview
+    card_resp = client.post(f"/api/runs/{run_id}/notify-feishu", json={"dry_run": True})
+    assert card_resp.status_code == 200
+    assert card_resp.json()["card_payload"]["msg_type"] == "interactive"
+
+    # CSV & JSON exports
+    csv_resp = client.get(f"/api/runs/{run_id}/export?format=csv")
+    assert csv_resp.status_code == 200
+    assert csv_resp.content.startswith(b"\xef\xbb\xbf")  # UTF-8 BOM for Excel
+    assert len(csv_resp.text.strip().splitlines()) == 49  # header + 48 rows
+
+    json_resp = client.get(f"/api/runs/{run_id}/export?format=json")
+    assert json_resp.status_code == 200
+    assert json_resp.json()["run_id"] == run_id
+
+    # Mark applied persists to SQLite
+    first_key = run_data["items"][0]["node_key"]
+    mark_resp = client.post("/api/feishu/mark-applied", json={"node_keys": [first_key], "run_id": run_id})
+    assert mark_resp.status_code == 200
+    assert mark_resp.json()["local_updated"] == 1
+    reloaded = client.get(f"/api/runs/{run_id}").json()
+    assert reloaded["items"][0]["applied_to_figma"] is True
+
     # Dashboard summary aggregates persisted run
     dash = client.get("/api/dashboard/summary")
     assert dash.status_code == 200
     assert dash.json()["local"]["total_runs"] == 1
     assert dash.json()["local"]["total_nodes_processed"] == 48
+
+
+def test_dynamic_rules_glossary_persistence_and_application(tmp_path: Path) -> None:
+    app = create_app(settings=_test_settings(tmp_path))
+    client = TestClient(app)
+
+    rules = client.get("/api/rules").json()
+    assert "登陆" in rules["glossary"]
+
+    # Add custom company-specific forbidden term & save
+    rules["glossary"]["马上购买"] = "立即购买"
+    rules["max_button_chars"] = 10
+    saved = client.put("/api/rules", json=rules)
+    assert saved.status_code == 200
+    assert saved.json()["glossary"]["马上购买"] == "立即购买"
+
+    # Run extract with custom term -> caught & normalized automatically!
+    extract = client.post(
+        "/api/runs/extract",
+        json={
+            "project_name": "电商大促页",
+            "source": "figma-plugin",
+            "mode": "demo",
+            "nodes": [
+                {
+                    "node_id": "9:1",
+                    "page_name": "活动页",
+                    "frame_name": "CTA_Btn",
+                    "layer_path": "Hero/CTA_Btn",
+                    "text": "马上购买",
+                }
+            ],
+        },
+    )
+    assert extract.status_code == 200
+    item = extract.json()["items"][0]
+    assert item["normalized_zh"] == "立即购买"
+    assert "term_inconsistent" in item["issue_codes"]
+
+    # Reset restores default glossary
+    reset = client.post("/api/rules/reset")
+    assert reset.status_code == 200
+    assert "马上购买" not in reset.json()["glossary"]

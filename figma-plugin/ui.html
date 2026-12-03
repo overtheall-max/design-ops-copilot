@@ -7,141 +7,359 @@
     body {
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Inter", sans-serif;
       font-size: 12px;
-      color: #1f2937;
+      color: #0f172a;
       background: #f8fafc;
-      padding: 14px;
+      padding: 12px;
     }
     .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-    .title { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .logo {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff; font-weight: 800; font-size: 11px;
+      display: grid; place-items: center;
+    }
+    .title { font-size: 13.5px; font-weight: 700; color: #0f172a; }
+    .sub { font-size: 10.5px; color: #64748b; }
     .badge { font-size: 11px; background: #eff6ff; color: #2563eb; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+      background: #e2e8f0; border-radius: 8px; padding: 3px; margin-bottom: 10px;
+    }
+    .tab-btn {
+      border: none; background: transparent; border-radius: 6px;
+      padding: 6px 4px; font-size: 11.5px; font-weight: 600; color: #475569; cursor: pointer;
+    }
+    .tab-btn.active { background: #ffffff; color: #2563eb; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
     .card {
-      background: #ffffff;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px;
+      padding: 10px 11px; margin-bottom: 9px;
     }
-    label { display: block; font-size: 11px; color: #64748b; margin-bottom: 4px; font-weight: 600; }
-    input {
-      width: 100%;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 12px;
-      margin-bottom: 8px;
+    label { display: block; font-size: 11px; color: #64748b; margin-bottom: 3px; font-weight: 600; }
+    input[type="text"] {
+      width: 100%; border: 1px solid #cbd5e1; border-radius: 6px;
+      padding: 6px 8px; font-size: 12px; margin-bottom: 8px; color: #0f172a;
     }
-    .row { display: flex; gap: 8px; }
+    .check-row { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #334155; margin-bottom: 8px; cursor: pointer; }
+    .row { display: flex; gap: 6px; }
     button {
-      flex: 1;
-      border: none;
-      border-radius: 6px;
-      padding: 8px 10px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
+      border: none; border-radius: 6px; padding: 7px 10px;
+      font-size: 11.5px; font-weight: 600; cursor: pointer; transition: opacity 0.12s;
     }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-flex { flex: 1; }
     .btn-primary { background: #2563eb; color: #ffffff; }
-    .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn-feishu { background: #0f766e; color: #ffffff; }
     .btn-secondary { background: #e2e8f0; color: #1e293b; }
-    .preview {
-      max-height: 170px;
-      overflow-y: auto;
-      border: 1px solid #e2e8f0;
-      border-radius: 6px;
-      background: #ffffff;
+    .btn-outline { background: #ffffff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-mini { padding: 3px 7px; font-size: 10.5px; border-radius: 5px; }
+
+    .list-box {
+      max-height: 290px; overflow-y: auto; border: 1px solid #e2e8f0;
+      border-radius: 7px; background: #ffffff;
     }
     .node-item {
-      padding: 6px 8px;
-      border-bottom: 1px solid #f1f5f9;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
+      padding: 6px 8px; border-bottom: 1px solid #f1f5f9;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
     .node-text { font-weight: 500; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .node-meta { font-size: 10px; color: #64748b; flex-shrink: 0; }
+
+    .audit-card {
+      padding: 8px 9px; border-bottom: 1px solid #f1f5f9;
+    }
+    .audit-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .tag { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; }
+    .tag-high { background: #fef2f2; color: #dc2626; }
+    .tag-medium { background: #fffbeb; color: #d97706; }
+    .tag-low { background: #eff6ff; color: #2563eb; }
+    .tag-pass { background: #ecfdf5; color: #059669; }
+    .tag-human { background: #f3e8ff; color: #7e22ce; }
+    .diff-orig { font-size: 11px; color: #64748b; text-decoration: line-through; margin-bottom: 2px; }
+    .diff-new { font-size: 12px; font-weight: 700; color: #0f172a; margin-bottom: 2px; }
+    .diff-en { font-size: 10.5px; color: #475569; margin-bottom: 4px; }
+    .diff-sugg { font-size: 10.5px; color: #64748b; margin-bottom: 5px; }
+
+    .summary-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px;
+    }
+    .stat-pill {
+      background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px; text-align: center;
+    }
+    .stat-num { font-size: 14px; font-weight: 800; color: #0f172a; }
+    .stat-lbl { font-size: 10px; color: #64748b; }
+
     .status {
-      margin-top: 8px;
-      padding: 8px 10px;
-      border-radius: 6px;
-      font-size: 11px;
-      line-height: 1.5;
-      display: none;
+      margin-top: 8px; padding: 7px 9px; border-radius: 6px;
+      font-size: 11px; line-height: 1.45; display: none;
     }
     .status.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
     .status.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+    .status.info { display: block; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; }
   </style>
 </head>
 <body>
   <div class="header">
-    <div class="title">Design Ops Copilot</div>
+    <div class="brand">
+      <div class="logo">DO</div>
+      <div>
+        <div class="title">Design Ops Copilot</div>
+        <div class="sub">双向文案审计 · 画布写回 · 飞书同步</div>
+      </div>
+    </div>
     <div id="countBadge" class="badge">扫描中...</div>
   </div>
 
-  <div class="card">
-    <label for="projectName">本次走查项目名</label>
-    <input id="projectName" type="text" placeholder="Figma 设计稿走查" />
-    <label for="apiUrl">本地后端地址</label>
-    <input id="apiUrl" type="text" value="http://localhost:8787" />
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="scan">1. 扫描提交</button>
+    <button class="tab-btn" data-tab="audit">2. 审核与回写</button>
+    <button class="tab-btn" data-tab="feishu">3. 飞书拉回</button>
+  </div>
+
+  <!-- Tab 1: Scan & Submit -->
+  <div id="pane-scan" class="tab-pane active">
+    <div class="card">
+      <label for="projectName">本次走查项目名</label>
+      <input id="projectName" type="text" placeholder="Figma 设计稿走查" />
+      <label for="apiUrl">本地后端地址</label>
+      <input id="apiUrl" type="text" value="http://localhost:8787" />
+      <label class="check-row">
+        <input id="skipNumeric" type="checkbox" checked />
+        <span>自动跳过纯数字 / 符号节点（避免误扫页码与分隔符）</span>
+      </label>
+      <div class="row">
+        <button id="rescanBtn" class="btn-secondary btn-flex">重新扫描画板</button>
+        <button id="exportBtn" class="btn-outline btn-flex">复制 JSON</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-weight:700;color:#334155;">已提取文本节点</span>
+        <span id="scopeText" style="font-size:10.5px;color:#64748b;">-</span>
+      </div>
+      <div id="preview" class="list-box" style="max-height:210px;"></div>
+    </div>
+
     <div class="row">
-      <button id="rescanBtn" class="btn-secondary">重新扫描画板</button>
-      <button id="exportBtn" class="btn-secondary">复制 JSON</button>
+      <button id="submitBtn" class="btn-primary btn-flex" disabled>一键提交 AI 审核</button>
     </div>
   </div>
 
-  <div class="card">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <span style="font-weight:600;color:#334155;">已提取文本节点</span>
-      <span id="scopeText" style="font-size:11px;color:#64748b;">-</span>
+  <!-- Tab 2: Audit Results & 2-Way Canvas Write-Back -->
+  <div id="pane-audit" class="tab-pane">
+    <div id="auditEmpty" class="card" style="text-align:center;color:#64748b;padding:28px 14px;">
+      请先在「1. 扫描提交」完成 AI 审核，结果将直接展示在这里，支持一键定位图层与写回画布。
     </div>
-    <div id="preview" class="preview"></div>
+    <div id="auditReady" style="display:none;">
+      <div class="summary-strip">
+        <div class="stat-pill"><div id="stTotal" class="stat-num">0</div><div class="stat-lbl">总节点</div></div>
+        <div class="stat-pill"><div id="stHigh" class="stat-num" style="color:#dc2626;">0</div><div class="stat-lbl">高风险</div></div>
+        <div class="stat-pill"><div id="stMed" class="stat-num" style="color:#d97706;">0</div><div class="stat-lbl">中风险</div></div>
+        <div class="stat-pill"><div id="stTime" class="stat-num" style="color:#059669;">0s</div><div class="stat-lbl">实测耗时</div></div>
+      </div>
+
+      <div class="card" style="padding:8px;">
+        <div class="row" style="margin-bottom:6px;">
+          <button id="applyAllRiskBtn" class="btn-primary btn-flex">一键修复高/中风险</button>
+          <button id="undoBtn" class="btn-outline" disabled>撤销写回</button>
+        </div>
+        <div class="row">
+          <button id="syncFeishuBtn" class="btn-feishu btn-flex">一键同步到飞书多维表格</button>
+        </div>
+      </div>
+
+      <div id="auditList" class="list-box" style="max-height:310px;"></div>
+    </div>
   </div>
 
-  <div class="row">
-    <button id="submitBtn" class="btn-primary" disabled>一键提交 AI 审核并入库</button>
+  <!-- Tab 3: Pull Approved Copy from Feishu -->
+  <div id="pane-feishu" class="tab-pane">
+    <div class="card">
+      <div style="font-weight:700;color:#0f172a;margin-bottom:4px;">从飞书多维表格拉回定稿</div>
+      <div style="font-size:11px;color:#64748b;margin-bottom:8px;">
+        产品经理或翻译在飞书「最终定稿 / 规范中文」修改完成后，点击下方按钮自动匹配当前画板并一键写回 Figma。
+      </div>
+      <div class="row">
+        <button id="pullFeishuBtn" class="btn-feishu btn-flex">拉取飞书最新定稿</button>
+        <button id="applyFeishuAllBtn" class="btn-primary" disabled>全部写回画布</button>
+      </div>
+    </div>
+    <div id="feishuList" class="list-box" style="max-height:345px;">
+      <div style="padding:20px;text-align:center;color:#94a3b8;">点击上方「拉取飞书最新定稿」比对当前画板差异</div>
+    </div>
   </div>
+
   <div id="statusBox" class="status"></div>
 
   <script>
+    const RISK_ORDER = { high: 0, medium: 1, low: 2, pass: 3 };
+    const RISK_LABEL = { high: "高风险", medium: "中风险", low: "低风险", pass: "通过" };
+
     let currentNodes = [];
+    let latestRun = null;
+    let lastUndoEntries = [];
+    let feishuDiffs = [];
+
     const countBadge = document.getElementById("countBadge");
     const scopeText = document.getElementById("scopeText");
     const projectNameInput = document.getElementById("projectName");
     const apiUrlInput = document.getElementById("apiUrl");
+    const skipNumericBox = document.getElementById("skipNumeric");
     const previewEl = document.getElementById("preview");
     const submitBtn = document.getElementById("submitBtn");
     const statusBox = document.getElementById("statusBox");
+    const auditEmpty = document.getElementById("auditEmpty");
+    const auditReady = document.getElementById("auditReady");
+    const auditList = document.getElementById("auditList");
+    const undoBtn = document.getElementById("undoBtn");
+    const syncFeishuBtn = document.getElementById("syncFeishuBtn");
+    const feishuList = document.getElementById("feishuList");
+    const applyFeishuAllBtn = document.getElementById("applyFeishuAllBtn");
 
-    function showStatus(msg, isErr) {
-      statusBox.className = "status " + (isErr ? "err" : "ok");
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function showStatus(msg, kind) {
+      statusBox.className = "status " + (kind || "ok");
       statusBox.textContent = msg;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach((b) => {
+        b.classList.toggle("active", b.dataset.tab === name);
+      });
+      document.querySelectorAll(".tab-pane").forEach((p) => {
+        p.classList.toggle("active", p.id === "pane-" + name);
+      });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((b) => {
+      b.onclick = () => switchTab(b.dataset.tab);
+    });
+
+    function getBaseUrl() {
+      return apiUrlInput.value.replace(/\/+$/, "");
     }
 
     function renderPreview() {
       countBadge.textContent = currentNodes.length + " 个节点";
       submitBtn.disabled = currentNodes.length === 0;
       if (currentNodes.length === 0) {
-        previewEl.innerHTML = '<div style="padding:14px;text-align:center;color:#94a3b8;">当前选中区域未找到可见文本节点</div>';
+        previewEl.innerHTML = '<div style="padding:18px;text-align:center;color:#94a3b8;">当前选中区域未找到可见文本节点（取消选中可扫描整页）</div>';
         return;
       }
-      previewEl.innerHTML = currentNodes.slice(0, 40).map((n) => (
+      previewEl.innerHTML = currentNodes.slice(0, 50).map((n) => (
         '<div class="node-item">' +
-          '<span class="node-text">' + n.text.replace(/</g, "&lt;") + '</span>' +
-          '<span class="node-meta">' + n.frame_name.replace(/</g, "&lt;") + '</span>' +
+          '<span class="node-text" title="' + esc(n.text) + '">' + esc(n.text) + '</span>' +
+          '<button class="btn-outline btn-mini" data-focus="' + esc(n.node_id) + '">定位</button>' +
         '</div>'
       )).join("");
+      previewEl.querySelectorAll("[data-focus]").forEach((btn) => {
+        btn.onclick = () => parent.postMessage({ pluginMessage: { type: "focus-node", node_id: btn.dataset.focus } }, "*");
+      });
+    }
+
+    function renderAuditResults() {
+      if (!latestRun) return;
+      auditEmpty.style.display = "none";
+      auditReady.style.display = "block";
+      const m = latestRun.metrics;
+      document.getElementById("stTotal").textContent = String(m.total_nodes);
+      document.getElementById("stHigh").textContent = String(m.high_risk_count);
+      document.getElementById("stMed").textContent = String(m.medium_risk_count);
+      document.getElementById("stTime").textContent = (m.wall_time_ms / 1000).toFixed(1) + "s";
+
+      const sorted = [...latestRun.items].sort((a, b) => (RISK_ORDER[a.risk_level] ?? 9) - (RISK_ORDER[b.risk_level] ?? 9));
+      auditList.innerHTML = sorted.map((it) => {
+        const changed = it.original_text !== it.normalized_zh;
+        return (
+          '<div class="audit-card">' +
+            '<div class="audit-top">' +
+              '<div>' +
+                '<span class="tag tag-' + esc(it.risk_level) + '">' + esc(RISK_LABEL[it.risk_level] || it.risk_level) + '</span> ' +
+                '<span style="font-size:10.5px;color:#64748b;">' + esc(it.frame_name) + ' #' + esc(it.node_id) + '</span>' +
+              '</div>' +
+              '<div class="row" style="gap:4px;">' +
+                '<button class="btn-outline btn-mini" data-focus="' + esc(it.node_id) + '">定位</button>' +
+                (changed ? '<button class="btn-primary btn-mini" data-apply-id="' + esc(it.node_id) + '" data-apply-key="' + esc(it.node_key) + '" data-apply-text="' + esc(it.normalized_zh) + '">写入画布</button>' : '') +
+              '</div>' +
+            '</div>' +
+            (changed ? '<div class="diff-orig">' + esc(it.original_text) + '</div>' : '') +
+            '<div class="diff-new">' + esc(it.normalized_zh) + '</div>' +
+            '<div class="diff-en">EN: ' + esc(it.en_translation) + '</div>' +
+            '<div class="diff-sugg">' + esc(it.suggestion) + '</div>' +
+          '</div>'
+        );
+      }).join("");
+
+      auditList.querySelectorAll("[data-focus]").forEach((btn) => {
+        btn.onclick = () => parent.postMessage({ pluginMessage: { type: "focus-node", node_id: btn.dataset.focus } }, "*");
+      });
+      auditList.querySelectorAll("[data-apply-id]").forEach((btn) => {
+        btn.onclick = () => {
+          parent.postMessage({
+            pluginMessage: {
+              type: "apply-fixes",
+              fixes: [{ node_id: btn.dataset.applyId, node_key: btn.dataset.applyKey, new_text: btn.dataset.applyText }],
+            },
+          }, "*");
+        };
+      });
+    }
+
+    async function reportAppliedKeys(nodeKeys) {
+      if (!nodeKeys || nodeKeys.length === 0) return;
+      try {
+        await fetch(getBaseUrl() + "/api/feishu/mark-applied", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ node_keys: nodeKeys, run_id: latestRun ? latestRun.run_id : null }),
+        });
+      } catch (_) {}
     }
 
     window.onmessage = (event) => {
       const msg = event.data && event.data.pluginMessage;
-      if (!msg || msg.type !== "scan-result") return;
-      currentNodes = msg.payload.nodes || [];
-      projectNameInput.value = msg.payload.project_name || "Figma 设计稿走查";
-      scopeText.textContent = msg.payload.scope_label || "";
-      renderPreview();
+      if (!msg) return;
+      if (msg.type === "scan-result") {
+        currentNodes = msg.payload.nodes || [];
+        projectNameInput.value = msg.payload.project_name || "Figma 设计稿走查";
+        const skipInfo = msg.payload.skipped_noise > 0 ? "（已跳过 " + msg.payload.skipped_noise + " 个数字/符号）" : "";
+        scopeText.textContent = (msg.payload.scope_label || "") + skipInfo;
+        renderPreview();
+      } else if (msg.type === "focus-result") {
+        showStatus(msg.payload.message, msg.payload.ok ? "info" : "err");
+      } else if (msg.type === "apply-result") {
+        const applied = msg.payload.applied_count || 0;
+        const failed = msg.payload.failed || [];
+        if (msg.payload.undo_entries && msg.payload.undo_entries.length > 0) {
+          lastUndoEntries = msg.payload.undo_entries;
+          undoBtn.disabled = false;
+        }
+        reportAppliedKeys(msg.payload.applied_node_keys || []);
+        if (failed.length > 0) {
+          showStatus("已写回 " + applied + " 个图层，" + failed.length + " 个失败：" + failed[0].reason, "err");
+        } else {
+          showStatus("已成功写回 " + applied + " 个文本图层到 Figma 画布（可点击「撤销写回」还原）。", "ok");
+        }
+      } else if (msg.type === "undo-result") {
+        lastUndoEntries = [];
+        undoBtn.disabled = true;
+        showStatus("已还原 " + msg.payload.restored_count + " 个文本图层至原始文案。", "info");
+      }
     };
 
     document.getElementById("rescanBtn").onclick = () => {
-      parent.postMessage({ pluginMessage: { type: "rescan" } }, "*");
+      parent.postMessage({ pluginMessage: { type: "rescan", skip_numeric: skipNumericBox.checked } }, "*");
+    };
+    skipNumericBox.onchange = () => {
+      parent.postMessage({ pluginMessage: { type: "rescan", skip_numeric: skipNumericBox.checked } }, "*");
     };
 
     document.getElementById("exportBtn").onclick = async () => {
@@ -152,14 +370,14 @@
       }, null, 2);
       try {
         await navigator.clipboard.writeText(payload);
-        showStatus("已复制 " + currentNodes.length + " 个节点 JSON，可直接粘贴或导入本地看板。", false);
+        showStatus("已复制 " + currentNodes.length + " 个节点 JSON。", "ok");
       } catch (e) {
-        showStatus("剪贴板不可用，请直接点击「一键提交 AI 审核并入库」。", true);
+        showStatus("剪贴板不可用，请直接点击「一键提交 AI 审核」。", "err");
       }
     };
 
     submitBtn.onclick = async () => {
-      const base = apiUrlInput.value.replace(/\/+$/, "");
+      const base = getBaseUrl();
       submitBtn.disabled = true;
       submitBtn.textContent = "正在调用 AI 结构化审核...";
       try {
@@ -175,19 +393,135 @@
         });
         const data = await resp.json();
         if (!resp.ok) throw new Error(data.detail || ("HTTP " + resp.status));
-        const m = data.metrics;
+        latestRun = data;
+        renderAuditResults();
+        switchTab("audit");
         showStatus(
-          "审核完成 (" + data.execution_mode.toUpperCase() + ")：" +
-          m.total_nodes + " 节点，高风险 " + m.high_risk_count + " / 中风险 " + m.medium_risk_count +
-          "，校验通过率 " + m.final_pass_rate + "%。请打开 " + base + " 查看看板并同步飞书。",
-          false
+          "审核完成 (" + data.execution_mode.toUpperCase() + " / " + data.model_used + ")：" +
+          data.metrics.total_nodes + " 节点，高风险 " + data.metrics.high_risk_count + " 处，Schema 通过率 " + data.metrics.final_pass_rate + "%。",
+          "ok"
         );
       } catch (err) {
-        showStatus("提交失败：" + err.message + "（请确认本地后端已启动于 " + base + "）", true);
+        showStatus("提交失败：" + err.message + "（请确认本地后端已启动于 " + base + "）", "err");
       } finally {
         submitBtn.disabled = false;
-        submitBtn.textContent = "一键提交 AI 审核并入库";
+        submitBtn.textContent = "一键提交 AI 审核";
       }
+    };
+
+    document.getElementById("applyAllRiskBtn").onclick = () => {
+      if (!latestRun) return;
+      const fixes = latestRun.items
+        .filter((it) => (it.risk_level === "high" || it.risk_level === "medium") && it.original_text !== it.normalized_zh)
+        .map((it) => ({ node_id: it.node_id, node_key: it.node_key, new_text: it.normalized_zh }));
+      if (fixes.length === 0) {
+        showStatus("没有需要写回的高/中风险差异文案。", "info");
+        return;
+      }
+      parent.postMessage({ pluginMessage: { type: "apply-fixes", fixes } }, "*");
+    };
+
+    undoBtn.onclick = () => {
+      if (lastUndoEntries.length === 0) return;
+      parent.postMessage({ pluginMessage: { type: "undo-fixes", entries: lastUndoEntries } }, "*");
+    };
+
+    syncFeishuBtn.onclick = async () => {
+      if (!latestRun) return;
+      syncFeishuBtn.disabled = true;
+      syncFeishuBtn.textContent = "正在同步至飞书...";
+      try {
+        const resp = await fetch(getBaseUrl() + "/api/runs/" + encodeURIComponent(latestRun.run_id) + "/sync-feishu", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ dry_run: false }),
+        });
+        const res = await resp.json();
+        if (!resp.ok) throw new Error(res.detail || ("HTTP " + resp.status));
+        if (res.mode === "live") {
+          showStatus("已幂等写入飞书多维表格：新建 " + res.created_count + " 条，更新 " + res.updated_count + " 条。", "ok");
+        } else {
+          showStatus("飞书 Dry-Run 预览：" + res.created_count + " 条（未配置飞书密钥，未改动远端）。", "info");
+        }
+      } catch (err) {
+        showStatus("飞书同步失败：" + err.message, "err");
+      } finally {
+        syncFeishuBtn.disabled = false;
+        syncFeishuBtn.textContent = "一键同步到飞书多维表格";
+      }
+    };
+
+    document.getElementById("pullFeishuBtn").onclick = async () => {
+      const btn = document.getElementById("pullFeishuBtn");
+      btn.disabled = true;
+      btn.textContent = "正在拉取飞书定稿...";
+      try {
+        const resp = await fetch(getBaseUrl() + "/api/feishu/pull");
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || ("HTTP " + resp.status));
+        if (!data.live) {
+          feishuList.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;">' + esc(data.message || "未配置飞书凭证") + '</div>';
+          applyFeishuAllBtn.disabled = true;
+          showStatus(data.message || "未配置飞书多维表格凭证。", "info");
+          return;
+        }
+        const byId = new Map(currentNodes.map((n) => [n.node_id, n]));
+        feishuDiffs = [];
+        const matched = [];
+        for (const rec of data.records || []) {
+          const local = byId.get(rec.node_id);
+          if (!local || !rec.approved_zh) continue;
+          const changed = local.text !== rec.approved_zh;
+          matched.push({ local, rec, changed });
+          if (changed) {
+            feishuDiffs.push({ node_id: rec.node_id, node_key: rec.node_key, new_text: rec.approved_zh });
+          }
+        }
+        applyFeishuAllBtn.disabled = feishuDiffs.length === 0;
+        if (matched.length === 0) {
+          feishuList.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;">飞书共拉取 ' + data.total + ' 条记录，但未匹配到当前 Figma 画板中的 node_id。</div>';
+          showStatus("已拉取飞书 " + data.total + " 条记录（当前画板无匹配节点）。", "info");
+          return;
+        }
+        feishuList.innerHTML = matched.map(({ local, rec, changed }) => (
+          '<div class="audit-card">' +
+            '<div class="audit-top">' +
+              '<div>' +
+                (rec.has_human_override ? '<span class="tag tag-human">人工定稿</span> ' : '<span class="tag tag-low">规范中文</span> ') +
+                '<span style="font-size:10.5px;color:#64748b;">#' + esc(rec.node_id) + '</span>' +
+              '</div>' +
+              '<div class="row" style="gap:4px;">' +
+                '<button class="btn-outline btn-mini" data-focus="' + esc(rec.node_id) + '">定位</button>' +
+                (changed ? '<button class="btn-primary btn-mini" data-fs-id="' + esc(rec.node_id) + '" data-fs-key="' + esc(rec.node_key) + '" data-fs-text="' + esc(rec.approved_zh) + '">写回画布</button>' : '<span class="tag tag-pass">已一致</span>') +
+              '</div>' +
+            '</div>' +
+            (changed ? '<div class="diff-orig">当前画布：' + esc(local.text) + '</div>' : '') +
+            '<div class="diff-new">飞书定稿：' + esc(rec.approved_zh) + '</div>' +
+          '</div>'
+        )).join("");
+        feishuList.querySelectorAll("[data-focus]").forEach((b) => {
+          b.onclick = () => parent.postMessage({ pluginMessage: { type: "focus-node", node_id: b.dataset.focus } }, "*");
+        });
+        feishuList.querySelectorAll("[data-fs-id]").forEach((b) => {
+          b.onclick = () => parent.postMessage({
+            pluginMessage: {
+              type: "apply-fixes",
+              fixes: [{ node_id: b.dataset.fsId, node_key: b.dataset.fsKey, new_text: b.dataset.fsText }],
+            },
+          }, "*");
+        });
+        showStatus("飞书拉取完成：匹配当前画板 " + matched.length + " 条，其中 " + feishuDiffs.length + " 条待写回画布。", "ok");
+      } catch (err) {
+        showStatus("飞书拉取失败：" + err.message, "err");
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "拉取飞书最新定稿";
+      }
+    };
+
+    applyFeishuAllBtn.onclick = () => {
+      if (feishuDiffs.length === 0) return;
+      parent.postMessage({ pluginMessage: { type: "apply-fixes", fixes: feishuDiffs } }, "*");
     };
   </script>
 </body>

@@ -5,6 +5,39 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+DEFAULT_GLOSSARY: dict[str, str] = {
+    "登陆": "登录",
+    "帐号": "账号",
+    "蓝牙链接": "蓝牙连接",
+    "连接失败了": "连接失败",
+    "全景摄影机": "全景相机",
+    "WIFI": "Wi-Fi",
+    "Wifi": "Wi-Fi",
+    "wifi": "Wi-Fi",
+    "一键生成大片儿": "一键成片",
+}
+
+
+class AuditRulesConfig(BaseModel):
+    """Customizable terminology & UI copy lint rules persisted in SQLite."""
+
+    glossary: dict[str, str] = Field(default_factory=lambda: dict(DEFAULT_GLOSSARY))
+    max_button_chars: int = Field(default=12, ge=4, le=30)
+    require_recovery_hint: bool = Field(default=True)
+    check_mixed_spacing: bool = Field(default=True)
+    custom_prompt_notes: str = Field(default="", max_length=600)
+
+    @field_validator("glossary")
+    @classmethod
+    def clean_glossary(cls, v: dict[str, str]) -> dict[str, str]:
+        cleaned: dict[str, str] = {}
+        for k, val in v.items():
+            ks = str(k).strip()
+            vs = str(val).strip()
+            if ks and vs and ks != vs:
+                cleaned[ks] = vs
+        return cleaned
+
 
 class CopyCategory(str, Enum):
     button = "button"
@@ -97,6 +130,7 @@ class AuditedNodeRecord(BaseModel):
     confidence: float
     validation_status: Literal["first_pass", "repaired_on_retry", "fallback_rule", "failed_validation"]
     validation_notes: list[str] = Field(default_factory=list)
+    applied_to_figma: bool = False
 
 
 class ValidationAttemptLog(BaseModel):
@@ -131,6 +165,15 @@ class RunMetrics(BaseModel):
 
 class FeishuSyncRequest(BaseModel):
     dry_run: bool = Field(default=False)
+
+
+class FeishuNotifyRequest(BaseModel):
+    dry_run: bool = Field(default=False)
+
+
+class FeishuMarkAppliedRequest(BaseModel):
+    node_keys: list[str] = Field(..., min_length=1)
+    run_id: str | None = None
 
 
 class FeishuSyncResult(BaseModel):

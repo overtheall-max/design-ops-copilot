@@ -7,7 +7,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from .schemas import AuditedNodeRecord, FeishuSyncResult, RunMetrics, ValidationAttemptLog
+from .schemas import (
+    AuditRulesConfig,
+    AuditedNodeRecord,
+    FeishuSyncResult,
+    RunMetrics,
+    ValidationAttemptLog,
+)
 
 
 class RunStore:
@@ -55,12 +61,50 @@ class RunStore:
                     confidence REAL NOT NULL,
                     validation_status TEXT NOT NULL,
                     validation_notes_json TEXT NOT NULL,
+                    applied_to_figma INTEGER NOT NULL DEFAULT 0,
                     FOREIGN KEY (run_id) REFERENCES runs(run_id) ON DELETE CASCADE
+                );
+
+                CREATE TABLE IF NOT EXISTS settings_kv (
+                    key TEXT PRIMARY KEY,
+                    value_json TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
                 );
 
                 CREATE INDEX IF NOT EXISTS idx_audit_items_run_id ON audit_items(run_id);
                 """
             )
+            # Safe idempotent migration for pre-v2 SQLite files
+            cols = {row["name"] for row in conn.execute("PRAGMA table_info(audit_items)").fetchall()}
+            if "applied_to_figma" not in cols:
+                conn.execute("ALTER TABLE audit_items ADD COLUMN applied_to_figma INTEGER NOT NULL DEFAULT 0")
+
+    def get_rules(self) -> AuditRulesConfig:
+        with self._connect() as conn:
+            row = conn.execute("SELECT value_json FROM settings_kv WHERE key = 'audit_rules'").fetchone()
+            if not row:
+                return AuditRulesConfig()
+            try:
+                return AuditRulesConfig.model_validate_json(row["value_json"])
+            except Exception:
+                return AuditRulesConfig()
+
+    def save_rules(self, rules: AuditRulesConfig) -> AuditRulesConfig:
+        now = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M:%S")
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO settings_kv (key, value_json, updated_at)
+                VALUES ('audit_rules', ?, ?)
+                ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json, updated_at = excluded.updated_at
+                """,
+                (rules.model_dump_json(), now),
+            )
+        return rules
+
+    def reset_rules(self) -> AuditRulesConfig:
+        default_rules = AuditRulesConfig()
+        return self.save_rules(default_rules)
 
     def save_run(
         self,
@@ -99,8 +143,8 @@ class RunStore:
                     run_id, node_key, node_id, page_name, frame_name, layer_path,
                     original_text, category, risk_level, issue_codes_json,
                     normalized_zh, en_translation, suggestion, confidence,
-                    validation_status, validation_notes_json
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    validation_status, validation_notes_json, applied_to_figma
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 [
                     (
@@ -120,6 +164,7 @@ class RunStore:
                         r.confidence,
                         r.validation_status,
                         json.dumps(r.validation_notes, ensure_ascii=False),
+                        1 if r.applied_to_figma else 0,
                     )
                     for r in records
                 ],
@@ -132,6 +177,24 @@ class RunStore:
                 "UPDATE runs SET last_feishu_sync_json = ? WHERE run_id = ?",
                 (result.model_dump_json(), run_id),
             )
+
+    def mark_items_applied(self, node_keys: list[str], run_id: str | None = None) -> int:
+        keys = [k.strip() for k in node_keys if k and k.strip()]
+        if not keys:
+            return 0
+        placeholders = ",".join("?" for _ in keys)
+        with self._connect() as conn:
+            if run_id:
+                cur = conn.execute(
+                    f"UPDATE audit_items SET applied_to_figma = 1 WHERE run_id = ? AND node_key IN ({placeholders})",
+                    [run_id, *keys],
+                )
+            else:
+                cur = conn.execute(
+                    f"UPDATE audit_items SET applied_to_figma = 1 WHERE node_key IN ({placeholders})",
+                    keys,
+                )
+            return int(cur.rowcount or 0)
 
     def list_runs(self, limit: int = 30) -> list[dict[str, Any]]:
         with self._connect() as conn:
@@ -182,6 +245,7 @@ class RunStore:
                 confidence=ir["confidence"],
                 validation_status=ir["validation_status"],
                 validation_notes=json.loads(ir["validation_notes_json"]),
+                applied_to_figma=bool(ir["applied_to_figma"]),
             ).model_dump(mode="json")
             for ir in item_rows
         ]

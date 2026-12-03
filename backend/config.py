@@ -43,6 +43,7 @@ class Settings:
     port: int
     manual_seconds_per_node: float
     db_path: Path
+    feishu_webhook_url: str = ""
 
     @property
     def llm_configured(self) -> bool:
@@ -60,6 +61,10 @@ class Settings:
             )
         )
 
+    @property
+    def feishu_webhook_configured(self) -> bool:
+        return _is_real_value(self.feishu_webhook_url) and self.feishu_webhook_url.startswith("http")
+
     def public_status(self) -> dict:
         return {
             "llm_configured": self.llm_configured,
@@ -67,6 +72,7 @@ class Settings:
             "llm_base_url": self.llm_base_url if self.llm_configured else None,
             "feishu_configured": self.feishu_configured,
             "feishu_table_ready": self.feishu_configured,
+            "feishu_webhook_configured": self.feishu_webhook_configured,
             "manual_seconds_per_node": self.manual_seconds_per_node,
         }
 
@@ -89,6 +95,7 @@ def load_settings(env_file: Path | None = None, db_path: Path | None = None) -> 
         feishu_bitable_app_token=os.getenv("FEISHU_BITABLE_APP_TOKEN", ""),
         feishu_bitable_table_id=os.getenv("FEISHU_BITABLE_TABLE_ID", ""),
         feishu_base_url=os.getenv("FEISHU_BASE_URL", "https://open.feishu.cn/open-apis").rstrip("/"),
+        feishu_webhook_url=os.getenv("FEISHU_WEBHOOK_URL", "").strip(),
         host=os.getenv("HOST", "127.0.0.1"),
         port=int(os.getenv("PORT", "8787")),
         manual_seconds_per_node=float(os.getenv("MANUAL_SECONDS_PER_NODE", "45")),

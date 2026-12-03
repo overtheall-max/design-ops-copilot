@@ -1,4 +1,12 @@
-import type { FeishuSyncResult, HealthStatus, RunDetail, RunSummary } from "./types";
+import type {
+  AuditRulesConfig,
+  FeishuNotifyResponse,
+  FeishuPullResponse,
+  FeishuSyncResult,
+  HealthStatus,
+  RunDetail,
+  RunSummary,
+} from "./types";
 
 async function reqJson<T>(url: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(url, init);
@@ -27,7 +35,29 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ dry_run: dryRun }),
     }),
+  notifyFeishu: (runId: string, dryRun: boolean) =>
+    reqJson<FeishuNotifyResponse>(`/api/runs/${encodeURIComponent(runId)}/notify-feishu`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dry_run: dryRun }),
+    }),
+  pullFeishu: () => reqJson<FeishuPullResponse>("/api/feishu/pull"),
+  upgradeFeishuSchema: () =>
+    reqJson<{ ok: boolean; upgraded: string[]; created?: string[]; message: string }>(
+      "/api/feishu/upgrade-schema",
+      { method: "POST" }
+    ),
+  getRules: () => reqJson<AuditRulesConfig>("/api/rules"),
+  saveRules: (rules: AuditRulesConfig) =>
+    reqJson<AuditRulesConfig>("/api/rules", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(rules),
+    }),
+  resetRules: () => reqJson<AuditRulesConfig>("/api/rules/reset", { method: "POST" }),
   testLlm: () => reqJson<Record<string, unknown>>("/api/connections/llm", { method: "POST" }),
   testFeishu: () => reqJson<Record<string, unknown>>("/api/connections/feishu", { method: "POST" }),
   feishuSummary: () => reqJson<Record<string, unknown>>("/api/feishu/summary"),
+  exportUrl: (runId: string, format: "csv" | "json") =>
+    `/api/runs/${encodeURIComponent(runId)}/export?format=${format}`,
 };

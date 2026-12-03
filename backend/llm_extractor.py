@@ -10,6 +10,7 @@ import httpx
 
 from .config import Settings
 from .schemas import (
+    AuditRulesConfig,
     AuditedNodeRecord,
     CopyAuditItem,
     CopyCategory,
@@ -20,19 +21,38 @@ from .schemas import (
     ValidationAttemptLog,
     build_openai_tool_schema,
 )
-from .validator import FORBIDDEN_TERM_MAP, MIXED_CJK_LATIN_RE, detect_deterministic_issues, validate_tool_output
+from .validator import detect_deterministic_issues, validate_tool_output
 
-SYSTEM_PROMPT = """你是一位资深的全球化体验设计（UX Writing）与国际化审核工程师。
-你的任务是审核 Figma 设计稿中提取的 UI 文本节点，并通过调用 `submit_copy_audit_batch` 函数返回严格符合 Schema 的结构化结果。
 
-审核规范：
-1. 必须覆盖输入列表中的每一个 `node_id`，不可遗漏、重复或编造新 ID。
-2. 术语统一：禁止使用「登陆/帐号/全景摄影机/WIFI/Wifi/wifi/蓝牙链接/一键生成大片儿」，须分别修正为「登录/账号/全景相机/Wi-Fi/蓝牙连接/一键成片」。
-3. 中英文/数字混排：中文与英文单词或阿拉伯数字之间需保留合理空格（例如「开启 FlowState 防抖」「剩余电量 85%」）。
-4. 按钮文案简洁：button 类型修正后的中文原则上不超过 12 字，行动指向清晰。
-5. 报错与异常恢复：error 类型文案若缺少引导动作（如「请检查网络后重试」），应标记 `missing_recovery` 并补全可执行建议。
-6. 国际化初译：`en_translation` 必须给出地道、简洁的英文 UI 文案，不可直接照搬中文。
-7. 风险等级与标签严格一致：`pass` 时 `issue_codes` 只能为 `["none"]`；`high`/`medium` 时必须给出至少一个具体问题标签。"""
+def build_system_prompt(rules: AuditRulesConfig | None = None) -> str:
+    cfg = rules or AuditRulesConfig()
+    glossary_pairs = "、".join(f"「{k}」→「{v}」" for k, v in cfg.glossary.items())
+    extra_lines: list[str] = []
+    if cfg.check_mixed_spacing:
+        extra_lines.append("3. 中英文/数字混排：中文与英文单词或阿拉伯数字之间需保留合理空格（例如「开启 FlowState 防抖」「剩余电量 85%」）。")
+    else:
+        extra_lines.append("3. 中英文/数字混排：保持自然流畅即可。")
+    extra_lines.append(f"4. 按钮文案简洁：button 类型修正后的中文原则上不超过 {cfg.max_button_chars} 字，行动指向清晰。")
+    if cfg.require_recovery_hint:
+        extra_lines.append("5. 报错与异常恢复：error 类型文案若缺少引导动作（如「请检查网络后重试」），应标记 `missing_recovery` 并补全可执行建议。")
+    else:
+        extra_lines.append("5. 报错与异常恢复：确保异常文案语义清晰友好。")
+    extra_lines.append("6. 国际化初译：`en_translation` 必须给出地道、简洁的英文 UI 文案，不可直接照搬中文。")
+    extra_lines.append("7. 风险等级与标签严格一致：`pass` 时 `issue_codes` 只能为 `[\"none\"]`；`high`/`medium` 时必须给出至少一个具体问题标签。")
+    if cfg.custom_prompt_notes.strip():
+        extra_lines.append(f"8. 团队补充规范：{cfg.custom_prompt_notes.strip()}")
+
+    return (
+        "你是一位资深的全球化体验设计（UX Writing）与国际化审核工程师。\n"
+        "你的任务是审核 Figma 设计稿中提取的 UI 文本节点，并通过调用 `submit_copy_audit_batch` 函数返回严格符合 Schema 的结构化结果。\n\n"
+        "审核规范：\n"
+        "1. 必须覆盖输入列表中的每一个 `node_id`，不可遗漏、重复或编造新 ID。\n"
+        f"2. 术语统一：严格按以下映射替换禁用词：{glossary_pairs or '保持产品术语前后一致'}。\n"
+        + "\n".join(extra_lines)
+    )
+
+
+SYSTEM_PROMPT = build_system_prompt()
 
 
 @dataclass
@@ -52,26 +72,34 @@ def _chunk_nodes(nodes: list[FigmaNodeInput], size: int) -> list[list[FigmaNodeI
     return [nodes[i : i + size] for i in range(0, len(nodes), size)]
 
 
-def _normalize_zh_deterministically(text: str, category: CopyCategory) -> str:
+def _normalize_zh_deterministically(
+    text: str,
+    category: CopyCategory,
+    rules: AuditRulesConfig | None = None,
+) -> str:
+    cfg = rules or AuditRulesConfig()
     out = text.strip()
     for _ in range(3):
         prev = out
-        for wrong, right in FORBIDDEN_TERM_MAP.items():
+        for wrong, right in cfg.glossary.items():
             out = out.replace(wrong, right)
         if out == prev:
             break
     out = out.replace("!!", "！").replace("??", "？").replace("。。", "。").replace("...", "…")
-    out = re.sub(r"([\u4e00-\u9fff])([A-Za-z0-9])", r"\1 \2", out)
-    out = re.sub(r"([A-Za-z0-9%])([\u4e00-\u9fff])", r"\1 \2", out)
-    if category == CopyCategory.button and len(out) > 12:
+    if cfg.check_mixed_spacing:
+        out = re.sub(r"([\u4e00-\u9fff])([A-Za-z0-9])", r"\1 \2", out)
+        out = re.sub(r"([A-Za-z0-9%])([\u4e00-\u9fff])", r"\1 \2", out)
+    if category == CopyCategory.button and len(out) > cfg.max_button_chars:
         if "录制" in out and "8K" in out:
             out = "开始 8K 录制"
         elif "滤镜" in out:
             out = "应用 AI 滤镜"
         else:
-            out = out[:10]
-    if any(k in out for k in ("失败", "异常", "超时", "断开", "已失效")) and not any(
-        k in out for k in ("请", "重试", "检查", "确认")
+            out = out[: max(4, cfg.max_button_chars - 2)]
+    if (
+        cfg.require_recovery_hint
+        and any(k in out for k in ("失败", "异常", "超时", "断开", "已失效"))
+        and not any(k in out for k in ("请", "重试", "检查", "确认"))
     ):
         out = f"{out}，请检查后重试"
     return out
@@ -146,9 +174,10 @@ def _infer_category(node: FigmaNodeInput) -> CopyCategory:
     return CopyCategory.body
 
 
-def _build_rule_audit_item(node: FigmaNodeInput) -> CopyAuditItem:
+def _build_rule_audit_item(node: FigmaNodeInput, rules: AuditRulesConfig | None = None) -> CopyAuditItem:
+    cfg = rules or AuditRulesConfig()
     category = _infer_category(node)
-    issues = detect_deterministic_issues(node)
+    issues = detect_deterministic_issues(node, cfg)
     if not issues:
         issues = [IssueCode.none]
         risk = RiskLevel.pass_
@@ -164,7 +193,7 @@ def _build_rule_audit_item(node: FigmaNodeInput) -> CopyAuditItem:
         if IssueCode.term_inconsistent in issues:
             parts.append("统一产品标准术语")
         if IssueCode.button_too_long in issues:
-            parts.append("压缩按钮文案至 12 字以内以防多端截断")
+            parts.append(f"压缩按钮文案至 {cfg.max_button_chars} 字以内以防多端截断")
         if IssueCode.missing_recovery in issues:
             parts.append("补充明确的异常恢复引导动作")
         if IssueCode.mixed_spacing in issues:
@@ -173,7 +202,7 @@ def _build_rule_audit_item(node: FigmaNodeInput) -> CopyAuditItem:
             parts.append("规范标点符号使用")
         suggestion = "；".join(parts) + "。"
 
-    normalized = _normalize_zh_deterministically(node.text, category)
+    normalized = _normalize_zh_deterministically(node.text, category, cfg)
     en = _DEMO_EN_GLOSSARY.get(node.text.strip())
     if not en:
         en = f"[{category.value.upper()}] English copy for {node.node_id}"
@@ -202,7 +231,6 @@ def _extract_tool_arguments(payload: dict[str, Any]) -> dict[str, Any]:
             return raw_args
         return json.loads(raw_args)
 
-    # Graceful fallback if provider returned JSON content without tool_calls wrapper
     content = (message.get("content") or "").strip()
     if content:
         m = re.search(r"\{[\s\S]*\}", content)
@@ -262,16 +290,22 @@ class DesignCopyExtractor:
             if should_close:
                 client.close()
 
-    def extract(self, nodes: list[FigmaNodeInput], mode: str = "auto") -> ExtractionExecutionResult:
+    def extract(
+        self,
+        nodes: list[FigmaNodeInput],
+        mode: str = "auto",
+        rules: AuditRulesConfig | None = None,
+    ) -> ExtractionExecutionResult:
         if mode == "live" and not self.settings.llm_configured:
             raise LLMExtractionError("当前请求 mode=live，但 .env 中未配置有效的 LLM_API_KEY。")
 
+        cfg = rules or AuditRulesConfig()
         use_live = (mode == "live") or (mode == "auto" and self.settings.llm_configured)
         if use_live:
-            return self._extract_live(nodes)
-        return self._extract_demo(nodes)
+            return self._extract_live(nodes, cfg)
+        return self._extract_demo(nodes, cfg)
 
-    def _extract_demo(self, nodes: list[FigmaNodeInput]) -> ExtractionExecutionResult:
+    def _extract_demo(self, nodes: list[FigmaNodeInput], rules: AuditRulesConfig) -> ExtractionExecutionResult:
         t0 = time.perf_counter()
         records: list[AuditedNodeRecord] = []
         attempt_logs: list[ValidationAttemptLog] = []
@@ -279,9 +313,9 @@ class DesignCopyExtractor:
 
         for batch_idx, batch in enumerate(batches):
             bt0 = time.perf_counter()
-            items = [_build_rule_audit_item(n) for n in batch]
+            items = [_build_rule_audit_item(n, rules) for n in batch]
             raw = {"items": [it.model_dump(mode="json") for it in items]}
-            validation = validate_tool_output(raw, batch)
+            validation = validate_tool_output(raw, batch, rules)
             blat = round((time.perf_counter() - bt0) * 1000, 2)
             attempt_logs.append(
                 ValidationAttemptLog(
@@ -297,7 +331,7 @@ class DesignCopyExtractor:
                     records.append(self._to_record(node, validation.valid_items[node.node_id], "first_pass", []))
                 else:
                     records.append(
-                        self._to_record(node, _build_rule_audit_item(node), "failed_validation", validation.errors[:2])
+                        self._to_record(node, _build_rule_audit_item(node, rules), "failed_validation", validation.errors[:2])
                     )
 
         wall_ms = max(1.0, round((time.perf_counter() - t0) * 1000, 2))
@@ -310,7 +344,7 @@ class DesignCopyExtractor:
             metrics=metrics,
         )
 
-    def _extract_live(self, nodes: list[FigmaNodeInput]) -> ExtractionExecutionResult:
+    def _extract_live(self, nodes: list[FigmaNodeInput], rules: AuditRulesConfig) -> ExtractionExecutionResult:
         t0 = time.perf_counter()
         records: list[AuditedNodeRecord] = []
         attempt_logs: list[ValidationAttemptLog] = []
@@ -321,7 +355,7 @@ class DesignCopyExtractor:
         should_close = self._external_client is None
         try:
             for batch_idx, batch in enumerate(batches):
-                batch_records, batch_logs = self._process_live_batch(client, batch_idx, batch, tool_schema)
+                batch_records, batch_logs = self._process_live_batch(client, batch_idx, batch, tool_schema, rules)
                 records.extend(batch_records)
                 attempt_logs.extend(batch_logs)
         finally:
@@ -344,6 +378,7 @@ class DesignCopyExtractor:
         batch_idx: int,
         batch: list[FigmaNodeInput],
         tool_schema: dict[str, Any],
+        rules: AuditRulesConfig,
     ) -> tuple[list[AuditedNodeRecord], list[ValidationAttemptLog]]:
         input_payload = [
             {
@@ -356,7 +391,7 @@ class DesignCopyExtractor:
             for n in batch
         ]
         messages: list[dict[str, Any]] = [
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": build_system_prompt(rules)},
             {
                 "role": "user",
                 "content": (
@@ -399,7 +434,7 @@ class DesignCopyExtractor:
                 prompt_tokens = int(usage.get("prompt_tokens") or 0)
                 completion_tokens = int(usage.get("completion_tokens") or 0)
                 raw_args = _extract_tool_arguments(body)
-                validation = validate_tool_output(raw_args, batch)
+                validation = validate_tool_output(raw_args, batch, rules)
             except Exception as exc:
                 lat = round((time.perf_counter() - at0) * 1000, 2)
                 err_msg = f"API/解析异常: {exc}"
@@ -482,7 +517,7 @@ class DesignCopyExtractor:
                 notes = [f"第 {len(logs)} 轮校验修复通过"] if status == "repaired_on_retry" else []
                 batch_records.append(self._to_record(node, item, status, notes))
             else:
-                fallback = _build_rule_audit_item(node)
+                fallback = _build_rule_audit_item(node, rules)
                 batch_records.append(
                     self._to_record(
                         node,

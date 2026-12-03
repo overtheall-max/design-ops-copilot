@@ -8,7 +8,16 @@ export interface HealthStatus {
   llm_base_url: string | null;
   feishu_configured: boolean;
   feishu_table_ready: boolean;
+  feishu_webhook_configured?: boolean;
   manual_seconds_per_node: number;
+}
+
+export interface AuditRulesConfig {
+  glossary: Record<string, string>;
+  max_button_chars: number;
+  require_recovery_hint: boolean;
+  check_mixed_spacing: boolean;
+  custom_prompt_notes: string;
 }
 
 export interface RunMetrics {
@@ -57,6 +66,7 @@ export interface AuditedNodeRecord {
   confidence: number;
   validation_status: "first_pass" | "repaired_on_retry" | "fallback_rule" | "failed_validation";
   validation_notes: string[];
+  applied_to_figma?: boolean;
 }
 
 export interface FeishuSyncResult {
@@ -70,6 +80,45 @@ export interface FeishuSyncResult {
   synced_at: string;
   sample_payload: Record<string, unknown>[];
   error?: string | null;
+}
+
+export interface FeishuPulledRecord {
+  record_id: string;
+  node_key: string;
+  node_id: string;
+  page_name: string;
+  frame_name: string;
+  original_text: string;
+  normalized_zh: string;
+  human_final_zh: string;
+  approved_zh: string;
+  has_human_override: boolean;
+  en_translation: string;
+  risk_level: string;
+  applied_to_figma: boolean;
+  updated_at: string;
+}
+
+export interface FeishuPullResponse {
+  live: boolean;
+  table_id?: string;
+  total: number;
+  human_overrides: number;
+  records: FeishuPulledRecord[];
+  message?: string;
+}
+
+export interface FeishuNotifyResponse {
+  ok: boolean;
+  mode: "live" | "dry_run";
+  message: string;
+  card_payload: {
+    msg_type: string;
+    card: {
+      header: { template: string; title: { content: string } };
+      elements: Array<Record<string, unknown>>;
+    };
+  };
 }
 
 export interface RunSummary {
