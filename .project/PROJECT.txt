@@ -1,0 +1,12 @@
+PROJECT_ID=design-ops-copilot
+NAME=design-ops-copilot
+STATUS=ACTIVE
+ROOT=/Users/burningwithmydream/Documents/项目/active-projects/design-ops-copilot
+TYPES=software-app
+SUMMARY=Figma 设计稿提取、大模型 Function Calling 结构化审计与自动校验、飞书多维表格同步及 React 提效数据看板
+GITHUB_URL=LOCAL_ONLY
+VISIBILITY=LOCAL_ONLY
+WORKFLOW_VERSION=2.0.0
+BRIEF_PATH=.project/BRIEF.md
+DESIGN_PATH=docs/技术方案.md
+CREATED_AT=2026-12-03T15:39:46+08:00
