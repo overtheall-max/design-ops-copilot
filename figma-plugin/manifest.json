@@ -1,0 +1,17 @@
+{
+  "name": "Design Ops Copilot — 文案提取与飞书同步",
+  "id": "design-ops-copilot-local-dev",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "ui": "ui.html",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "devAllowedDomains": [
+      "http://127.0.0.1:8787",
+      "http://localhost:8787"
+    ],
+    "reasoning": "将选中的 Figma 文本节点 JSON 发送到本地 Design Ops Copilot FastAPI 后端进行大模型结构化审核与飞书多维表格同步。"
+  }
+}

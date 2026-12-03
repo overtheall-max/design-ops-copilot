@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Inter", sans-serif;
+      font-size: 12px;
+      color: #1f2937;
+      background: #f8fafc;
+      padding: 14px;
+    }
+    .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .title { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .badge { font-size: 11px; background: #eff6ff; color: #2563eb; padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    label { display: block; font-size: 11px; color: #64748b; margin-bottom: 4px; font-weight: 600; }
+    input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .row { display: flex; gap: 8px; }
+    button {
+      flex: 1;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: #2563eb; color: #ffffff; }
+    .btn-primary:disabled { background: #93c5fd; cursor: not-allowed; }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .preview {
+      max-height: 170px;
+      overflow-y: auto;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #ffffff;
+    }
+    .node-item {
+      padding: 6px 8px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .node-text { font-weight: 500; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .node-meta { font-size: 10px; color: #64748b; flex-shrink: 0; }
+    .status {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+      line-height: 1.5;
+      display: none;
+    }
+    .status.ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .status.err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title">Design Ops Copilot</div>
+    <div id="countBadge" class="badge">扫描中...</div>
+  </div>
+
+  <div class="card">
+    <label for="projectName">本次走查项目名</label>
+    <input id="projectName" type="text" placeholder="Figma 设计稿走查" />
+    <label for="apiUrl">本地后端地址</label>
+    <input id="apiUrl" type="text" value="http://127.0.0.1:8787" />
+    <div class="row">
+      <button id="rescanBtn" class="btn-secondary">重新扫描画板</button>
+      <button id="exportBtn" class="btn-secondary">复制 JSON</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-weight:600;color:#334155;">已提取文本节点</span>
+      <span id="scopeText" style="font-size:11px;color:#64748b;">-</span>
+    </div>
+    <div id="preview" class="preview"></div>
+  </div>
+
+  <div class="row">
+    <button id="submitBtn" class="btn-primary" disabled>一键提交 AI 审核并入库</button>
+  </div>
+  <div id="statusBox" class="status"></div>
+
+  <script>
+    let currentNodes = [];
+    const countBadge = document.getElementById("countBadge");
+    const scopeText = document.getElementById("scopeText");
+    const projectNameInput = document.getElementById("projectName");
+    const apiUrlInput = document.getElementById("apiUrl");
+    const previewEl = document.getElementById("preview");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusBox = document.getElementById("statusBox");
+
+    function showStatus(msg, isErr) {
+      statusBox.className = "status " + (isErr ? "err" : "ok");
+      statusBox.textContent = msg;
+    }
+
+    function renderPreview() {
+      countBadge.textContent = currentNodes.length + " 个节点";
+      submitBtn.disabled = currentNodes.length === 0;
+      if (currentNodes.length === 0) {
+        previewEl.innerHTML = '<div style="padding:14px;text-align:center;color:#94a3b8;">当前选中区域未找到可见文本节点</div>';
+        return;
+      }
+      previewEl.innerHTML = currentNodes.slice(0, 40).map((n) => (
+        '<div class="node-item">' +
+          '<span class="node-text">' + n.text.replace(/</g, "&lt;") + '</span>' +
+          '<span class="node-meta">' + n.frame_name.replace(/</g, "&lt;") + '</span>' +
+        '</div>'
+      )).join("");
+    }
+
+    window.onmessage = (event) => {
+      const msg = event.data && event.data.pluginMessage;
+      if (!msg || msg.type !== "scan-result") return;
+      currentNodes = msg.payload.nodes || [];
+      projectNameInput.value = msg.payload.project_name || "Figma 设计稿走查";
+      scopeText.textContent = msg.payload.scope_label || "";
+      renderPreview();
+    };
+
+    document.getElementById("rescanBtn").onclick = () => {
+      parent.postMessage({ pluginMessage: { type: "rescan" } }, "*");
+    };
+
+    document.getElementById("exportBtn").onclick = async () => {
+      const payload = JSON.stringify({
+        project_name: projectNameInput.value || "Figma 设计稿走查",
+        source: "figma-plugin",
+        nodes: currentNodes,
+      }, null, 2);
+      try {
+        await navigator.clipboard.writeText(payload);
+        showStatus("已复制 " + currentNodes.length + " 个节点 JSON，可直接粘贴或导入本地看板。", false);
+      } catch (e) {
+        showStatus("剪贴板不可用，请直接点击「一键提交 AI 审核并入库」。", true);
+      }
+    };
+
+    submitBtn.onclick = async () => {
+      const base = apiUrlInput.value.replace(/\/+$/, "");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "正在调用 AI 结构化审核...";
+      try {
+        const resp = await fetch(base + "/api/runs/extract", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            project_name: projectNameInput.value || "Figma 设计稿走查",
+            source: "figma-plugin",
+            mode: "auto",
+            nodes: currentNodes,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.detail || ("HTTP " + resp.status));
+        const m = data.metrics;
+        showStatus(
+          "审核完成 (" + data.execution_mode.toUpperCase() + ")：" +
+          m.total_nodes + " 节点，高风险 " + m.high_risk_count + " / 中风险 " + m.medium_risk_count +
+          "，校验通过率 " + m.final_pass_rate + "%。请打开 " + base + " 查看看板并同步飞书。",
+          false
+        );
+      } catch (err) {
+        showStatus("提交失败：" + err.message + "（请确认本地后端已启动于 " + base + "）", true);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "一键提交 AI 审核并入库";
+      }
+    };
+  </script>
+</body>
+</html>

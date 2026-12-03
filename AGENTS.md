@@ -12,6 +12,9 @@ Figma 设计稿提取、大模型 Function Calling 结构化审计与自动校�
 
 ## 项目专属约束
 
+- **密钥隔离红线**：严禁将 `.env`、真实大模型 `API Key`、飞书 `App Secret` 或 `data/*.db` 纳入 Git 暂存与提交；公开仓库仅保留 `.env.example`。
+- **真实/演示分离**：不得将本地 `DEMO` 规则回放或飞书 `Dry-Run` 预览标注为线上真联调结果。
+
 ### 类型红线（`software-app`）
 
 - 优先现有工具与能力，确有交互或工程收益才新建应用；架构、根因与取舍由 Agent 主导。
@@ -21,4 +24,8 @@ Figma 设计稿提取、大模型 Function Calling 结构化审计与自动校�
 
 ## 运行与验收命令
 
-- （项目进入实施后，在此补充最短真实构建、启动与验证命令）
+- **后端自动化测试**：`.venv/bin/pytest -v`
+- **Figma 插件构建**：`cd figma-plugin && npm run build`（产出 `figma-plugin/dist/code.js`）
+- **React 看板构建**：`cd frontend && npm run build`（Node v22–26 统一使用 `vite build --configLoader native`）
+- **48 节点基准测试**：`.venv/bin/python scripts/run_live_benchmark.py --mode auto --sync-feishu`（未配 `.env` 时可加 `--mode demo --dry-run`）
+- **一键本地启动**：`./start.sh`（监听 `http://127.0.0.1:8787`）

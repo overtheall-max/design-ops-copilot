@@ -14,3 +14,9 @@ dist/
 .project/backups/agent-created/
 project_materials/local_only/
 *.log
+
+# Design Ops Copilot local runtime & database
+data/
+*.db
+*.sqlite3
+*.tsbuildinfo
