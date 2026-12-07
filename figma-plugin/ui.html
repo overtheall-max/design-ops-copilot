@@ -313,15 +313,36 @@
       });
     }
 
+    async function readJsonResponse(resp) {
+      const text = await resp.text();
+      let data = null;
+      if (text) {
+        try {
+          data = JSON.parse(text);
+        } catch (err) {
+          if (!resp.ok) throw new Error("HTTP " + resp.status + ": " + text.slice(0, 120));
+          throw new Error("响应 JSON 解析失败：" + err.message);
+        }
+      }
+      if (!resp.ok) throw new Error((data && data.detail) || ("HTTP " + resp.status));
+      return data || {};
+    }
+
     async function reportAppliedKeys(nodeKeys) {
       if (!nodeKeys || nodeKeys.length === 0) return;
       try {
-        await fetch(getBaseUrl() + "/api/feishu/mark-applied", {
+        const resp = await fetch(getBaseUrl() + "/api/feishu/mark-applied", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ node_keys: nodeKeys, run_id: latestRun ? latestRun.run_id : null }),
         });
-      } catch (_) {}
+        const res = await readJsonResponse(resp);
+        if (res.feishu && res.feishu.error) {
+          showStatus("画布已写回，但飞书回写标记失败：" + res.feishu.error, "err");
+        }
+      } catch (err) {
+        showStatus("画布已写回，但同步「已回写」状态到后端失败：" + err.message, "err");
+      }
     }
 
     window.onmessage = (event) => {
@@ -391,8 +412,7 @@
             nodes: currentNodes,
           }),
         });
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || ("HTTP " + resp.status));
+        const data = await readJsonResponse(resp);
         latestRun = data;
         renderAuditResults();
         switchTab("audit");
@@ -436,8 +456,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ dry_run: false }),
         });
-        const res = await resp.json();
-        if (!resp.ok) throw new Error(res.detail || ("HTTP " + resp.status));
+        const res = await readJsonResponse(resp);
         if (res.mode === "live") {
           showStatus("已幂等写入飞书多维表格：新建 " + res.created_count + " 条，更新 " + res.updated_count + " 条。", "ok");
         } else {
@@ -457,8 +476,7 @@
       btn.textContent = "正在拉取飞书定稿...";
       try {
         const resp = await fetch(getBaseUrl() + "/api/feishu/pull");
-        const data = await resp.json();
-        if (!resp.ok) throw new Error(data.detail || ("HTTP " + resp.status));
+        const data = await readJsonResponse(resp);
         if (!data.live) {
           feishuList.innerHTML = '<div style="padding:18px;text-align:center;color:#64748b;">' + esc(data.message || "未配置飞书凭证") + '</div>';
           applyFeishuAllBtn.disabled = true;

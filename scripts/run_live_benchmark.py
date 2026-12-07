@@ -14,6 +14,7 @@ from backend.config import SAMPLES_DIR, load_settings
 from backend.feishu_client import FeishuBitableClient
 from backend.llm_extractor import DesignCopyExtractor
 from backend.schemas import ExtractRunRequest
+from backend.storage import RunStore
 
 
 def main() -> None:
@@ -28,8 +29,10 @@ def main() -> None:
     raw = json.loads(Path(args.sample).read_text(encoding="utf-8"))
     req = ExtractRunRequest(**raw, mode=args.mode)
 
+    store = RunStore(settings.db_path)
+    rules = store.get_rules()
     extractor = DesignCopyExtractor(settings)
-    result = extractor.extract(req.nodes, mode=args.mode)
+    result = extractor.extract(req.nodes, mode=args.mode, rules=rules)
     m = result.metrics
 
     print("=" * 64)

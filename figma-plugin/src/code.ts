@@ -130,6 +130,15 @@ async function loadFontsForTextNode(node: TextNode): Promise<void> {
   await Promise.all(Array.from(uniqueMap.values()).map((f) => figma.loadFontAsync(f)));
 }
 
+function findOwningPage(node: BaseNode): PageNode | null {
+  let cur: BaseNode | null = node.parent;
+  while (cur) {
+    if (cur.type === "PAGE") return cur;
+    cur = cur.parent;
+  }
+  return null;
+}
+
 async function focusNodeById(nodeId: string): Promise<void> {
   const node = await figma.getNodeByIdAsync(nodeId);
   if (!node || node.type === "DOCUMENT" || node.type === "PAGE") {
@@ -138,6 +147,10 @@ async function focusNodeById(nodeId: string): Promise<void> {
       payload: { ok: false, node_id: nodeId, message: `未找到节点 #${nodeId}` },
     });
     return;
+  }
+  const page = findOwningPage(node);
+  if (page && page.id !== figma.currentPage.id) {
+    await figma.setCurrentPageAsync(page);
   }
   const sceneNode = node as SceneNode;
   figma.currentPage.selection = [sceneNode];

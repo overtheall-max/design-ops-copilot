@@ -53,7 +53,7 @@ def detect_deterministic_issues(
 
     lower_path = f"{node.frame_name} {node.layer_path}".lower()
     is_btn = any(k in lower_path for k in ("btn", "button", "cta", "按钮"))
-    if is_btn and len(text) > max(4, cfg.max_button_chars - 2):
+    if is_btn and len(text) > cfg.max_button_chars:
         issues.append(IssueCode.button_too_long)
 
     if (

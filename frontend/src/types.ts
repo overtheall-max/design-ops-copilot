@@ -132,6 +132,28 @@ export interface RunSummary {
   last_feishu_sync: FeishuSyncResult | null;
 }
 
+export interface DashboardSummaryResponse {
+  local: {
+    total_runs: number;
+    live_runs: number;
+    synced_live_runs: number;
+    total_nodes_processed: number;
+    total_time_saved_minutes: number;
+    avg_first_pass_rate: number;
+    avg_final_pass_rate: number;
+  };
+  config: HealthStatus;
+}
+
+export interface FeishuSummaryResponse {
+  live: boolean;
+  table_id?: string;
+  total_records: number;
+  by_risk: Record<string, number>;
+  by_page: Record<string, number>;
+  message?: string;
+}
+
 export interface RunDetail extends RunSummary {
   attempt_logs: ValidationAttemptLog[];
   items: AuditedNodeRecord[];

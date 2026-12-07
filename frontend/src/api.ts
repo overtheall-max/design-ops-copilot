@@ -1,7 +1,9 @@
 import type {
   AuditRulesConfig,
+  DashboardSummaryResponse,
   FeishuNotifyResponse,
   FeishuPullResponse,
+  FeishuSummaryResponse,
   FeishuSyncResult,
   HealthStatus,
   RunDetail,
@@ -57,7 +59,8 @@ export const api = {
   resetRules: () => reqJson<AuditRulesConfig>("/api/rules/reset", { method: "POST" }),
   testLlm: () => reqJson<Record<string, unknown>>("/api/connections/llm", { method: "POST" }),
   testFeishu: () => reqJson<Record<string, unknown>>("/api/connections/feishu", { method: "POST" }),
-  feishuSummary: () => reqJson<Record<string, unknown>>("/api/feishu/summary"),
+  dashboardSummary: () => reqJson<DashboardSummaryResponse>("/api/dashboard/summary"),
+  feishuSummary: () => reqJson<FeishuSummaryResponse>("/api/feishu/summary"),
   exportUrl: (runId: string, format: "csv" | "json") =>
     `/api/runs/${encodeURIComponent(runId)}/export?format=${format}`,
 };

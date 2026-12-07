@@ -116,7 +116,7 @@ def create_app(
         except Exception as exc:
             remote_res = {"live": False, "updated_count": 0, "error": str(exc)}
         return {
-            "ok": True,
+            "ok": remote_res.get("error") is None,
             "local_updated": local_updated,
             "feishu": remote_res,
         }

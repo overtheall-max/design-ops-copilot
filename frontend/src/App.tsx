@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "./api";
 import type {
   AuditRulesConfig,
+  DashboardSummaryResponse,
   FeishuNotifyResponse,
   FeishuPullResponse,
+  FeishuSummaryResponse,
   HealthStatus,
   RiskLevel,
   RunDetail,
@@ -49,18 +51,26 @@ export default function App() {
   const [query, setQuery] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // v2 state: Feishu card preview, 2-way pull & dynamic rules
+  // v2 state: global summary, Feishu card preview, 2-way pull/summary & dynamic rules
+  const [dashboardSummary, setDashboardSummary] = useState<DashboardSummaryResponse["local"] | null>(null);
   const [cardPreview, setCardPreview] = useState<FeishuNotifyResponse | null>(null);
   const [feishuPull, setFeishuPull] = useState<FeishuPullResponse | null>(null);
+  const [feishuSummary, setFeishuSummary] = useState<FeishuSummaryResponse | null>(null);
   const [rules, setRules] = useState<AuditRulesConfig | null>(null);
   const [newWrongTerm, setNewWrongTerm] = useState<string>("");
   const [newRightTerm, setNewRightTerm] = useState<string>("");
 
   async function refreshAll(selectRunId?: string) {
-    const [h, r, rl] = await Promise.all([api.health(), api.listRuns(), api.getRules()]);
+    const [h, r, rl, dash] = await Promise.all([
+      api.health(),
+      api.listRuns(),
+      api.getRules(),
+      api.dashboardSummary(),
+    ]);
     setHealth(h);
     setRuns(r.runs);
     setRules(rl);
+    setDashboardSummary(dash.local);
     const targetId = selectRunId || activeRun?.run_id || r.runs[0]?.run_id;
     if (targetId) {
       const detail = await api.getRun(targetId);
@@ -80,8 +90,9 @@ export default function App() {
     try {
       const detail = await api.runSample("auto");
       setActiveRun(detail);
-      const r = await api.listRuns();
+      const [r, dash] = await Promise.all([api.listRuns(), api.dashboardSummary()]);
       setRuns(r.runs);
+      setDashboardSummary(dash.local);
       setNotice({
         kind: "success",
         text: `已完成 ${detail.metrics.total_nodes} 节点走查（${detail.execution_mode.toUpperCase()} / ${detail.model_used}），耗时 ${(detail.metrics.wall_time_ms / 1000).toFixed(2)} 秒，Schema 最终通过率 ${detail.metrics.final_pass_rate}%。`,
@@ -106,8 +117,9 @@ export default function App() {
         : { mode: "auto", source: "json-upload", ...parsed };
       const detail = await api.extractJson(payload);
       setActiveRun(detail);
-      const r = await api.listRuns();
+      const [r, dash] = await Promise.all([api.listRuns(), api.dashboardSummary()]);
       setRuns(r.runs);
+      setDashboardSummary(dash.local);
       setNotice({
         kind: "success",
         text: `已导入并审核 ${detail.metrics.total_nodes} 个 Figma 节点（${detail.execution_mode.toUpperCase()}）。`,
@@ -165,8 +177,9 @@ export default function App() {
     setBusy("pull");
     setNotice(null);
     try {
-      const res = await api.pullFeishu();
+      const [res, summary] = await Promise.all([api.pullFeishu(), api.feishuSummary()]);
       setFeishuPull(res);
+      setFeishuSummary(summary);
       setNotice({
         kind: res.live ? "success" : "info",
         text: res.live
@@ -382,6 +395,18 @@ export default function App() {
           </div>
         ) : (
           <>
+            {dashboardSummary && dashboardSummary.total_runs > 0 && (
+              <section className="card" style={{ padding: "12px 16px", marginBottom: 14 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 18, alignItems: "center", fontSize: 12.5, color: "#334155" }}>
+                  <strong>累计提效总览</strong>
+                  <span>总走查 <b>{dashboardSummary.total_runs}</b> 次（LIVE {dashboardSummary.live_runs} 次 / 已同步飞书 {dashboardSummary.synced_live_runs} 次）</span>
+                  <span>累计处理 <b>{dashboardSummary.total_nodes_processed}</b> 节点</span>
+                  <span>累计节省 <b style={{ color: "#059669" }}>{dashboardSummary.total_time_saved_minutes} 分钟</b></span>
+                  <span>均值首轮/最终通过率 <b>{dashboardSummary.avg_first_pass_rate}% / {dashboardSummary.avg_final_pass_rate}%</b></span>
+                </div>
+              </section>
+            )}
+
             <section className="kpi-grid">
               <div className="kpi-card">
                 <div className="kpi-label">审核设计稿节点总数</div>
@@ -684,7 +709,37 @@ export default function App() {
               </p>
             </div>
           ) : (
-            <div className="table-wrap">
+            <>
+              {feishuSummary && feishuSummary.live && (
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
+                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "10px 14px" }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                      飞书线上风险汇总（共 {feishuSummary.total_records} 条，人工定稿 {feishuPull.human_overrides} 条）
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                      {Object.entries(feishuSummary.by_risk).map(([risk, count]) => (
+                        <span key={risk} className={`tag tag-${risk === "high" || risk === "medium" || risk === "low" || risk === "pass" ? risk : "low"}`}>
+                          {RISK_LABEL[risk as RiskLevel] || risk}：{count}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                  <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: "10px 14px" }}>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
+                      飞书线上页面分布
+                    </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12, color: "#475569" }}>
+                      {Object.entries(feishuSummary.by_page).map(([page, count]) => (
+                        <span key={page} className="tag tag-issue">
+                          {page}：{count}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <div className="table-wrap">
               <table>
                 <thead>
                   <tr>
@@ -719,6 +774,7 @@ export default function App() {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </section>
       )}
