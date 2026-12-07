@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+from pydantic import ValidationError
 
 from .schemas import (
     AuditRulesConfig,
@@ -86,7 +89,8 @@ class RunStore:
                 return AuditRulesConfig()
             try:
                 return AuditRulesConfig.model_validate_json(row["value_json"])
-            except Exception:
+            except (ValueError, ValidationError) as exc:
+                logging.getLogger(__name__).warning("Stored audit_rules JSON is invalid, using defaults: %s", exc)
                 return AuditRulesConfig()
 
     def save_rules(self, rules: AuditRulesConfig) -> AuditRulesConfig:
