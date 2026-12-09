@@ -20,3 +20,4 @@ data/
 *.db
 *.sqlite3
 *.tsbuildinfo
+graphify-out/
