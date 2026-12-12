@@ -1,0 +1,29 @@
+{
+  "id": "design-ops-copilot",
+  "name": "Design Ops Copilot",
+  "shortName": "design-ops-copilot",
+  "description": "设计运维协同控制台 (Port 8787)",
+  "order": 50,
+  "cwd": ".",
+  "fixedPort": 8787,
+  "defaultUrl": "http://127.0.0.1:8787",
+  "healthUrl": "http://127.0.0.1:8787/api/health",
+  "keepAliveOnShutdown": false,
+  "readyParser": "none",
+  "executableCandidates": [
+    ".venv/bin/uvicorn"
+  ],
+  "command": [
+    "{executable}",
+    "backend.api:app",
+    "--host",
+    "127.0.0.1",
+    "--port",
+    "8787"
+  ],
+  "fallbackCommand": [
+    "bash",
+    "start.sh"
+  ],
+  "desktopAppCandidates": []
+}
